@@ -1,5 +1,9 @@
 # Customer Churn Prediction: end-to-end ML with MLOps
 
+[![CI](https://github.com/vinnyyhaha/churn-prediction-mlops/actions/workflows/ci.yml/badge.svg)](https://github.com/vinnyyhaha/churn-prediction-mlops/actions/workflows/ci.yml)
+
+**▶ Live demo:** https://huggingface.co/spaces/vinnyyhaha/churn-predictor (fill in a customer and see their churn risk)
+
 Predicts which telecom customers are likely to cancel, so a retention team can contact them first. It covers the full path from raw CSV to a tested, containerised prediction API: cleaning, feature engineering, model comparison with cross-validation, experiment tracking in MLflow, threshold selection, a FastAPI service, Docker, and CI that retrains and checks the model on every push.
 
 **Stack:** Python · pandas · scikit-learn · XGBoost · MLflow · FastAPI · Pydantic · Docker · GitHub Actions · pytest
