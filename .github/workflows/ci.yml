@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      # Retrain from scratch so the tests check a freshly built model, not only the saved one.
+      - run: python -m src.churn.train
+      - run: pytest -q
+      - name: Fail if the model got worse
+        run: |
+          python - <<'PY'
+          import json
+          m = json.load(open("models/model_card.json"))["test_metrics"]
+          assert m["roc_auc"] >= 0.80, f"ROC-AUC dropped to {m['roc_auc']}"
+          print("test ROC-AUC", m["roc_auc"])
+          PY
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t churn-api .
+      - name: Start the container and call the API
+        run: |
+          docker run -d -p 8000:8000 --name api churn-api
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          curl -sf -X POST localhost:8000/predict -H 'content-type: application/json' \
+            -d "$(python3 -c 'import json; print(json.dumps({"gender":"Female","SeniorCitizen":"No","Partner":"No","Dependents":"No","tenure":2,"PhoneService":"Yes","MultipleLines":"No","InternetService":"Fiber optic","OnlineSecurity":"No","OnlineBackup":"No","DeviceProtection":"No","TechSupport":"No","StreamingTV":"Yes","StreamingMovies":"No","Contract":"Month-to-month","PaperlessBilling":"Yes","PaymentMethod":"Electronic check","MonthlyCharges":85.5,"TotalCharges":171.0}))')"
